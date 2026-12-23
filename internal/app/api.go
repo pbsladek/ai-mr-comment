@@ -7,10 +7,9 @@ import (
 	"strings"
 	"time"
 
-	anthropic "github.com/anthropics/anthropic-sdk-go"
-	anthropicopt "github.com/anthropics/anthropic-sdk-go/option"
-	openai "github.com/openai/openai-go/v3"
-	openaiopt "github.com/openai/openai-go/v3/option"
+	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	anthropicopt "github.com/anthropics/anthropic-sdk-go/v2/option"
+	openai "github.com/openai/openai-go/v4"
 	"github.com/pbsladek/ai-mr-comment/internal/providers"
 	"google.golang.org/genai"
 )
@@ -49,10 +48,7 @@ func callOpenAI(ctx context.Context, client *openai.Client, cfg *Config, systemP
 }
 
 func callOpenAIProvider(ctx context.Context, cfg *Config, systemPrompt, diffContent string) (string, error) {
-	client := openai.NewClient(
-		openaiopt.WithAPIKey(cfg.OpenAIAPIKey),
-		openaiopt.WithBaseURL(cfg.OpenAIEndpoint),
-	)
+	client := providers.NewOpenAIClient(cfg.OpenAIAPIKey, cfg.OpenAIEndpoint)
 	return callOpenAI(ctx, &client, cfg, systemPrompt, diffContent)
 }
 
@@ -191,10 +187,7 @@ func streamOpenAI(ctx context.Context, client *openai.Client, cfg *Config, syste
 }
 
 func streamOpenAIProvider(ctx context.Context, cfg *Config, systemPrompt, diffContent string, w io.Writer) (string, error) {
-	client := openai.NewClient(
-		openaiopt.WithAPIKey(cfg.OpenAIAPIKey),
-		openaiopt.WithBaseURL(cfg.OpenAIEndpoint),
-	)
+	client := providers.NewOpenAIClient(cfg.OpenAIAPIKey, cfg.OpenAIEndpoint)
 	return streamOpenAI(ctx, &client, cfg, systemPrompt, diffContent, w)
 }
 

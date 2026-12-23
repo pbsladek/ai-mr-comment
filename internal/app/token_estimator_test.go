@@ -57,9 +57,10 @@ func TestNewTokenEstimator(t *testing.T) {
 }
 
 func TestGeminiTokenEstimator_Mock(t *testing.T) {
+	t.Setenv("GOOGLE_GENAI_API_VERSION", "")
 	// Create a mock server
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1beta/models/gemini-1.5-flash:countTokens" {
+		if r.URL.Path != "/v1/models/gemini-1.5-flash:countTokens" {
 			t.Errorf("Unexpected path: %s", r.URL.Path)
 			http.Error(w, "Not Found", http.StatusNotFound)
 			return
