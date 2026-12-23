@@ -223,6 +223,8 @@ func TestReleaseSafetyWorkflowConfiguration(t *testing.T) {
 
 	required := map[string][]string{
 		".github/workflows/tag.yml": {
+			"workflow_dispatch:",
+			"if: github.ref == 'refs/heads/main'",
 			"validate:",
 			"name: Validate Release Candidate",
 			"run: make verify",
@@ -231,11 +233,13 @@ func TestReleaseSafetyWorkflowConfiguration(t *testing.T) {
 			"run: npm run semantic-release -- --ci",
 		},
 		".github/workflows/release.yml": {
-			"DOCKER_FIPS_TAGS: ${{ needs.docker_fips.outputs.docker_fips_tags }}",
+			"DOCKER_TAGS: ${{ steps.docker_tags.outputs.tags }}",
+			"DOCKER_FIPS_TAGS: ${{ steps.docker_tags_fips.outputs.tags }}",
 			"DOCKER_FIPS_DIGEST: ${{ needs.docker_fips.outputs.docker_fips_digest }}",
 			`"${REQUIRE_DOCKER_PROVENANCE}" "${REQUIRE_DOCKER_FIPS_PROVENANCE}"`,
 		},
 		".github/scripts/generate-release-manifest.sh": {
+			"release_run_id: $release_run_id",
 			"docker_fips_image=",
 			"docker_fips_tags_json=",
 			"docker_fips_published=false",
@@ -265,12 +269,15 @@ func TestReleaseSafetyWorkflowConfiguration(t *testing.T) {
 	}
 	for file, content := range contents {
 		for _, stale := range []string{
+			"HOMEBREW_TAP_DISPATCH_TOKEN",
+			"needs.docker.outputs.docker_tags",
+			"needs.docker_fips.outputs.docker_fips_tags",
 			"node-version: lts/*",
 			"npx --yes semantic-release",
 			"version: \"~> v2\"",
 		} {
 			if strings.Contains(content, stale) {
-				t.Fatalf("%s still contains floating release tool reference %q", file, stale)
+				t.Fatalf("%s still contains obsolete release configuration %q", file, stale)
 			}
 		}
 	}

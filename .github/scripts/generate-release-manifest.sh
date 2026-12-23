@@ -129,6 +129,7 @@ mkdir -p "$(dirname "${output_path}")"
 
 jq -n \
   --arg repository "pbsladek/ai-mr-comment" \
+  --arg release_run_id "${GITHUB_RUN_ID:-}" \
   --arg tag "${tag}" \
   --arg commit_sha "${commit_sha}" \
   --arg generated_at "${generated_at}" \
@@ -150,6 +151,7 @@ jq -n \
   {
     schema_version: 1,
     repository: $repository,
+    release_run_id: $release_run_id,
     tag: $tag,
     commit_sha: ($commit_sha | ascii_downcase),
     generated_at_utc: $generated_at,

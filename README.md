@@ -1374,13 +1374,13 @@ make eval-quality-view
 
 ### Dependency Updates
 
-Dependabot opens grouped PRs weekly (Monday) for Go modules, npm packages in `evals/`, and GitHub Actions.
+Dependabot checks Go modules, npm release tools, Docker images, and GitHub Actions weekly on Mondays.
 
-To approve and auto-merge all open Dependabot PRs at once:
+After review, queue Dependabot PRs for squash merge with a short commit body. This keeps CI skip directives from upstream release notes out of the merge commit.
 
 ```bash
 gh pr list --author "app/dependabot" --json number --jq '.[].number' | \
-  xargs -I {} gh pr merge {} --auto --squash
+  xargs -I {} gh pr merge {} --auto --squash --body "Update dependencies from PR #{}."
 ```
 
 > `--auto` queues each PR to merge once all required status checks pass. Requires auto-merge to be enabled in the repo settings. Drop `--auto` and use `--squash` alone to merge immediately without waiting for CI.
@@ -1413,7 +1413,7 @@ This project uses [Conventional Commits](https://www.conventionalcommits.org/) t
 | `fix:` | Bug fix | patch (`0.0.x`) |
 | `feat:` | New feature | minor (`0.x.0`) |
 | `feat!:` or `BREAKING CHANGE:` footer | Breaking change | major (`x.0.0`) |
-| `chore:`, `docs:`, `ci:`, `test:`, `refactor:`, `style:`, `perf:` | Non-functional | none |
+| `build:`, `chore:`, `docs:`, `ci:`, `test:`, `refactor:`, `style:`, `perf:`, `revert:` | Other release changes | patch (`0.0.x`) |
 
 **Examples:**
 ```
@@ -1425,13 +1425,9 @@ chore: update dependencies
 
 ### Release Process
 
-Merging to `main` automatically creates a version tag (e.g. `v0.2.0`) based on the commits since the last release — no GitHub Release is created yet.
+The **Tag** workflow validates `main` and runs semantic-release. When it creates a tag, **Release** builds that commit, scans the standard and FIPS images for both architectures, and publishes a signed release manifest. The [Homebrew tap](https://github.com/pbsladek/homebrew-tap) checks finalized releases and opens a formula update PR.
 
-When ready to publish a release:
-1. Go to **GitHub → Releases → Draft a new release**
-2. Pick the pre-created tag from the dropdown
-3. Click **Publish release** — GoReleaser builds and attaches signed binaries automatically
-4. Release workflow dispatches the source tarball metadata to `pbsladek/homebrew-tap` for Homebrew validation/update automation
+If a merge message skips CI, run **Actions → Tag → Run workflow** on `main` to validate and tag the current commit. Running **Release** with an existing tag rebuilds that tag's original commit. Ship dependency fixes in a new patch release.
 
 ## License
 
