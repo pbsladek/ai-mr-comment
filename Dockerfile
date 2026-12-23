@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM dhi.io/golang:1.26-debian13-dev@sha256:086c893153f92793f3a1541793cd4a8e8b23bfd4ccaf70c8f4261f496080fb0e AS builder
+FROM dhi.io/golang:1.26-debian13-dev@sha256:b13ebe5100d21e766eccbfb302f88f2e59f0542a5462dcaa83f4c8f545da7746 AS builder
 
 RUN export DEBIAN_FRONTEND=noninteractive && \
     apt-get update && \
@@ -24,7 +24,7 @@ RUN CGO_ENABLED=0 GOFIPS140=${GOFIPS140} go build \
       -ldflags="-s -w -X 'main.Version=${VERSION}' -X 'main.Commit=${COMMIT}' -X 'main.CommitFull=${COMMIT_FULL}'" \
       -o /out/ai-mr-comment ./cmd/ai-mr-comment
 
-FROM dhi.io/debian-base:trixie-debian13-dev@sha256:9415967aa0ed8adea8b5c048994259d1982026dca143d0303c7bbe0e11ed67d3
+FROM dhi.io/debian-base:trixie-debian13-dev@sha256:7d37f8cfc051402c1b40445b48f44f0b1886bcc52f80c4c6d30531d39becdc19
 
 ARG VERSION=dev
 ARG COMMIT_FULL=unknown

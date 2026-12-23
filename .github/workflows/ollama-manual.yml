@@ -24,15 +24,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26"
           cache: true
 
       - name: Install Ollama (pinned version)
         env:
-          OLLAMA_VERSION: "0.40.15"
-          OLLAMA_SHA256: "628c018404a4206493efd38e46251c154ede5141b8b8dc85c659b3b027c47379"
+          OLLAMA_VERSION: "0.40.25"
+          OLLAMA_SHA256: "48dae470e2cf4a5d42d36dcf8a9364facef4bd277bf2a7a5e7518a9991d4ef99"
         run: .github/scripts/install-ollama-pinned.sh "${OLLAMA_VERSION}" "${OLLAMA_SHA256}"
 
       - name: Start Ollama
