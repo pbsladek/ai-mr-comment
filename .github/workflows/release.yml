@@ -3,6 +3,7 @@ name: Release
 on:
   workflow_run:
     workflows: ["Tag"]
+    branches: ["main"]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -31,7 +32,10 @@ jobs:
 
       - name: Resolve and validate release tag
         id: resolve_tag
-        run: .github/scripts/resolve-release-tag.sh "${{ github.event.inputs.tag }}" "${{ github.event.workflow_run.head_sha }}" "${GITHUB_OUTPUT}"
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          TAG_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: .github/scripts/resolve-release-tag.sh "${INPUT_TAG}" "${TAG_SHA}" "${GITHUB_OUTPUT}"
 
   artifacts:
     name: Build Release Artifacts
@@ -101,7 +105,6 @@ jobs:
       id-token: write
     outputs:
       docker_digest: ${{ steps.docker_build.outputs.digest }}
-      docker_tags: ${{ steps.docker_tags.outputs.tags }}
       docker_enabled: ${{ steps.docker_creds.outputs.enabled }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -245,7 +248,6 @@ jobs:
       id-token: write
     outputs:
       docker_fips_digest: ${{ steps.docker_build_fips.outputs.digest }}
-      docker_fips_tags: ${{ steps.docker_tags_fips.outputs.tags }}
       docker_fips_enabled: ${{ steps.docker_creds.outputs.enabled }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -386,6 +388,8 @@ jobs:
     needs: [validate, artifacts, docker, docker_fips]
     if: ${{ needs.validate.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
+    env:
+      DOCKER_IMAGE: pwbsladek/ai-mr-comment
     permissions:
       contents: write
       id-token: write
@@ -404,16 +408,29 @@ jobs:
           TAG: ${{ needs.validate.outputs.tag }}
         run: bash .github/scripts/download-release-asset.sh "${TAG}" "checksums.txt" "dist"
 
+      - name: Compute Docker tags for manifest
+        if: needs.docker.outputs.docker_enabled == 'true'
+        id: docker_tags
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: .github/scripts/compute-docker-tags.sh "${TAG}" "${DOCKER_IMAGE}"
+
+      - name: Compute Docker FIPS tags for manifest
+        if: needs.docker_fips.outputs.docker_fips_enabled == 'true'
+        id: docker_tags_fips
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: .github/scripts/compute-docker-tags.sh "${TAG}" "${DOCKER_IMAGE}" "-fips"
+
       - name: Generate immutable release manifest
         env:
           TAG: ${{ needs.validate.outputs.tag }}
           SOURCE_URL: ${{ needs.artifacts.outputs.source_url }}
           SOURCE_SHA256: ${{ needs.artifacts.outputs.source_sha256 }}
-          DOCKER_IMAGE: pwbsladek/ai-mr-comment
-          DOCKER_TAGS: ${{ needs.docker.outputs.docker_tags }}
+          DOCKER_TAGS: ${{ steps.docker_tags.outputs.tags }}
           DOCKER_DIGEST: ${{ needs.docker.outputs.docker_digest }}
-          DOCKER_FIPS_IMAGE: pwbsladek/ai-mr-comment
-          DOCKER_FIPS_TAGS: ${{ needs.docker_fips.outputs.docker_fips_tags }}
+          DOCKER_FIPS_IMAGE: ${{ env.DOCKER_IMAGE }}
+          DOCKER_FIPS_TAGS: ${{ steps.docker_tags_fips.outputs.tags }}
           DOCKER_FIPS_DIGEST: ${{ needs.docker_fips.outputs.docker_fips_digest }}
         run: .github/scripts/generate-release-manifest.sh "${TAG}" "$(git rev-list -n 1 "${TAG}")" "${SOURCE_URL}" "${SOURCE_SHA256}" "${DOCKER_IMAGE}" "${DOCKER_TAGS}" "${DOCKER_DIGEST}" "dist/release-manifest.json"
 
@@ -438,26 +455,3 @@ jobs:
           TAG: ${{ needs.validate.outputs.tag }}
           REQUIRE_DOCKER_PROVENANCE: ${{ needs.docker.outputs.docker_enabled }}
         run: bash .github/scripts/write-release-summary.sh "${TAG}" "${REQUIRE_DOCKER_PROVENANCE}"
-
-  homebrew_tap:
-    name: Dispatch Homebrew Tap Update
-    needs: [validate, artifacts]
-    if: ${{ needs.validate.outputs.skip != 'true' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          ref: ${{ needs.validate.outputs.tag_commit }}
-
-      - name: Dispatch release metadata to Homebrew tap
-        env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}
-          TAG: ${{ needs.validate.outputs.tag }}
-          SOURCE_URL: ${{ needs.artifacts.outputs.source_url }}
-          SOURCE_SHA256: ${{ needs.artifacts.outputs.source_sha256 }}
-          COMMIT: ${{ needs.validate.outputs.tag_commit_short }}
-          COMMIT_FULL: ${{ needs.validate.outputs.tag_commit }}
-        run: .github/scripts/dispatch-homebrew-tap.sh "${TAG}" "${SOURCE_URL}" "${SOURCE_SHA256}" "${COMMIT}" "${COMMIT_FULL}"
