@@ -3,11 +3,11 @@ module github.com/pbsladek/ai-mr-comment
 go 1.26.0
 
 require (
-	github.com/anthropics/anthropic-sdk-go v1.84.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.27.0
 	github.com/atotto/clipboard v0.1.4
 	github.com/go-viper/mapstructure/v2 v2.6.0
 	github.com/google/go-github/v93 v93.0.0
-	github.com/openai/openai-go/v3 v3.111.0
+	github.com/openai/openai-go/v4 v4.15.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
 	gitlab.com/gitlab-org/api/client-go/v3 v3.71.0

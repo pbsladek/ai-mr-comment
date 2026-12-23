@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,10 +19,11 @@ import (
 	"sync"
 	"time"
 
-	anthropic "github.com/anthropics/anthropic-sdk-go"
-	openai "github.com/openai/openai-go/v3"
-	"github.com/openai/openai-go/v3/packages/param"
-	"github.com/openai/openai-go/v3/responses"
+	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	openai "github.com/openai/openai-go/v4"
+	openaiopt "github.com/openai/openai-go/v4/option"
+	"github.com/openai/openai-go/v4/packages/param"
+	"github.com/openai/openai-go/v4/responses"
 	"github.com/pbsladek/ai-mr-comment/internal/config"
 	"google.golang.org/genai"
 )
@@ -100,6 +102,17 @@ func GetGeminiClient(ctx context.Context, apiKey string) (*genai.Client, error) 
 	return client, nil
 }
 
+func NewOpenAIClient(apiKey, endpoint string) openai.Client {
+	opts := []openaiopt.RequestOption{openaiopt.WithAPIKey(apiKey), openaiopt.WithBaseURL(endpoint)}
+	if u, err := url.Parse(endpoint); err == nil && u.Scheme == "http" {
+		host := u.Hostname()
+		if strings.EqualFold(host, "localhost") || net.ParseIP(host).IsLoopback() {
+			opts = append(opts, openaiopt.WithUnsafeAllowHTTP())
+		}
+	}
+	return openai.NewClient(opts...)
+}
+
 // CallOpenAI sends a Responses API request to OpenAI.
 func CallOpenAI(ctx context.Context, client *openai.Client, cfg *config.Config, systemPrompt, diffContent string) (string, error) {
 	resp, err := client.Responses.New(ctx, responses.ResponseNewParams{
@@ -174,12 +187,7 @@ func CallAnthropic(ctx context.Context, client *anthropic.Client, cfg *config.Co
 			{Text: systemPrompt},
 		},
 		Messages: []anthropic.MessageParam{
-			{
-				Role: anthropic.MessageParamRoleUser,
-				Content: []anthropic.ContentBlockParamUnion{
-					anthropic.NewTextBlock(diffContent),
-				},
-			},
+			anthropic.NewUserMessage(anthropic.NewTextBlock(diffContent)),
 		},
 	})
 	if err != nil {
@@ -520,12 +528,7 @@ func StreamAnthropic(ctx context.Context, client *anthropic.Client, cfg *config.
 		MaxTokens: int64(cfg.OutputTokenLimit()),
 		System:    []anthropic.TextBlockParam{{Text: systemPrompt}},
 		Messages: []anthropic.MessageParam{
-			{
-				Role: anthropic.MessageParamRoleUser,
-				Content: []anthropic.ContentBlockParamUnion{
-					anthropic.NewTextBlock(diffContent),
-				},
-			},
+			anthropic.NewUserMessage(anthropic.NewTextBlock(diffContent)),
 		},
 	})
 	defer func() { _ = stream.Close() }()

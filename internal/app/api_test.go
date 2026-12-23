@@ -11,10 +11,8 @@ import (
 	"testing"
 	"time"
 
-	anthropic "github.com/anthropics/anthropic-sdk-go"
-	anthropicopt "github.com/anthropics/anthropic-sdk-go/option"
-	openai "github.com/openai/openai-go/v3"
-	openaiopt "github.com/openai/openai-go/v3/option"
+	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	anthropicopt "github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/pbsladek/ai-mr-comment/internal/providers"
 )
 
@@ -65,7 +63,7 @@ func TestCallOpenAI_Success(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := openai.NewClient(openaiopt.WithBaseURL(ts.URL+"/v1/"), openaiopt.WithAPIKey("test"))
+	client := providers.NewOpenAIClient("test", ts.URL+"/v1/")
 	cfg := &Config{OpenAIModel: "gpt-5.5"}
 
 	result, err := callOpenAI(context.Background(), &client, cfg, "prompt", "diff")
@@ -91,7 +89,7 @@ func TestCallOpenAI_NoOutputText(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := openai.NewClient(openaiopt.WithBaseURL(ts.URL+"/v1/"), openaiopt.WithAPIKey("test"))
+	client := providers.NewOpenAIClient("test", ts.URL+"/v1/")
 	cfg := &Config{OpenAIModel: "gpt-5.5"}
 
 	_, err := callOpenAI(context.Background(), &client, cfg, "prompt", "diff")
@@ -110,7 +108,7 @@ func TestCallOpenAI_APIError(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := openai.NewClient(openaiopt.WithBaseURL(ts.URL+"/v1/"), openaiopt.WithAPIKey("test"))
+	client := providers.NewOpenAIClient("test", ts.URL+"/v1/")
 	cfg := &Config{OpenAIModel: "gpt-5.5"}
 
 	_, err := callOpenAI(context.Background(), &client, cfg, "prompt", "diff")
@@ -657,10 +655,7 @@ func TestStreamOpenAI_Success(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := openai.NewClient(
-		openaiopt.WithAPIKey("test"),
-		openaiopt.WithBaseURL(ts.URL+"/"),
-	)
+	client := providers.NewOpenAIClient("test", ts.URL+"/")
 	cfg := &Config{OpenAIModel: "gpt-5.5"}
 
 	var buf strings.Builder
@@ -683,10 +678,7 @@ func TestStreamOpenAI_EmptyTextFails(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := openai.NewClient(
-		openaiopt.WithAPIKey("test"),
-		openaiopt.WithBaseURL(ts.URL+"/"),
-	)
+	client := providers.NewOpenAIClient("test", ts.URL+"/")
 	cfg := &Config{OpenAIModel: "gpt-5.5"}
 
 	_, err := streamOpenAI(context.Background(), &client, cfg, "sys", "diff", io.Discard)

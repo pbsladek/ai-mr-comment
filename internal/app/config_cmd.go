@@ -41,6 +41,7 @@ max_input_bytes = 16777216
 # --- OpenAI ---
 # openai_api_key = ""   # or set OPENAI_API_KEY env var
 openai_model    = "gpt-6.1-sol"
+# Use HTTPS for remote endpoints. HTTP works only with localhost or a loopback IP.
 openai_endpoint = "https://api.openai.com/v1/"
 # Other OpenAI models: gpt-6-astra, gpt-6.1-terra, gpt-6-luna, gpt-5.5-pro, gpt-5.4, gpt-5.4-pro, gpt-5.4-mini, gpt-5.4-nano, gpt-5.3-codex
 

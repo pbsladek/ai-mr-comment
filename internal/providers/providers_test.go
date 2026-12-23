@@ -17,10 +17,9 @@ import (
 	"testing"
 	"time"
 
-	anthropic "github.com/anthropics/anthropic-sdk-go"
-	anthropicopt "github.com/anthropics/anthropic-sdk-go/option"
-	openai "github.com/openai/openai-go/v3"
-	openaiopt "github.com/openai/openai-go/v3/option"
+	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	anthropicopt "github.com/anthropics/anthropic-sdk-go/v2/option"
+	openai "github.com/openai/openai-go/v4"
 	"github.com/pbsladek/ai-mr-comment/internal/config"
 	"google.golang.org/genai"
 )
@@ -280,6 +279,14 @@ func TestCallOllamaErrorBranches(t *testing.T) {
 	}
 }
 
+func TestOpenAIRejectsRemoteHTTP(t *testing.T) {
+	client := NewOpenAIClient("test", "http://example.invalid/v1/")
+	_, err := CallOpenAI(context.Background(), &client, &config.Config{OpenAIModel: "test"}, "system", "diff")
+	if err == nil || !strings.Contains(err.Error(), "require HTTPS") {
+		t.Fatalf("expected HTTPS requirement, got %v", err)
+	}
+}
+
 func TestCallOpenAIEnrichesAPIError(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -288,7 +295,7 @@ func TestCallOpenAIEnrichesAPIError(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := openai.NewClient(openaiopt.WithAPIKey("bad"), openaiopt.WithBaseURL(ts.URL))
+	client := NewOpenAIClient("bad", ts.URL)
 	_, err := CallOpenAI(context.Background(), &client, &config.Config{OpenAIModel: "gpt-5.5"}, "system", "diff")
 	if err == nil || !strings.Contains(err.Error(), "OpenAI API key is invalid") {
 		t.Fatalf("expected enriched OpenAI auth error, got %v", err)
@@ -355,7 +362,7 @@ func TestCallOpenAISuccessAndEmptyOutput(t *testing.T) {
 			}))
 			defer ts.Close()
 
-			client := openai.NewClient(openaiopt.WithAPIKey("test"), openaiopt.WithBaseURL(ts.URL+"/v1/"))
+			client := NewOpenAIClient("test", ts.URL+"/v1/")
 			got, err := CallOpenAI(context.Background(), &client, &config.Config{OpenAIModel: "gpt-5.5"}, "system", "diff")
 			if tc.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
@@ -518,7 +525,7 @@ func TestStreamOpenAIEnrichesAPIError(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := openai.NewClient(openaiopt.WithAPIKey("bad"), openaiopt.WithBaseURL(ts.URL))
+	client := NewOpenAIClient("bad", ts.URL)
 	_, err := StreamOpenAI(context.Background(), &client, &config.Config{OpenAIModel: "gpt-5.5"}, "system", "diff", ioDiscard{})
 	if err == nil || !strings.Contains(err.Error(), "OpenAI API key is invalid") {
 		t.Fatalf("expected enriched OpenAI stream auth error, got %v", err)
@@ -547,7 +554,7 @@ func TestStreamOpenAISuccessEmptyAndWriterError(t *testing.T) {
 			}))
 			defer ts.Close()
 
-			client := openai.NewClient(openaiopt.WithAPIKey("test"), openaiopt.WithBaseURL(ts.URL+"/"))
+			client := NewOpenAIClient("test", ts.URL+"/")
 			var buf bytes.Buffer
 			writer := tc.writer
 			if writer == nil {
@@ -1005,7 +1012,7 @@ func TestNewModelsAndOutputBudgetsReachProviderRequests(t *testing.T) {
 			var err error
 			switch tc.provider {
 			case "openai":
-				client := openai.NewClient(openaiopt.WithAPIKey("test"), openaiopt.WithBaseURL(server.URL+"/"))
+				client := NewOpenAIClient("test", server.URL+"/")
 				got, err = CallOpenAI(context.Background(), &client, cfg, "system", "diff")
 			case "anthropic":
 				client := anthropic.NewClient(anthropicopt.WithAPIKey("test"), anthropicopt.WithBaseURL(server.URL+"/"))
